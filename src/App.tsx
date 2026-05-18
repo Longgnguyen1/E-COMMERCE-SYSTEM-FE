@@ -6,6 +6,7 @@ import LoadingSpinner from './components/LoadingSpinner';
 import Layout from './components/Layout';
 import Login from './pages/Auth/Login';
 import Register from './pages/Auth/Register';
+import ForgotPassword from './pages/Auth/ForgotPassword';
 import MarketplacePage from './pages/Marketplace';
 import InventoryPage from './pages/Inventory';
 import OrdersPage from './pages/Orders';
@@ -38,6 +39,7 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );

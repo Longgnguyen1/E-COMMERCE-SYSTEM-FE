@@ -1,16 +1,18 @@
 import { useState, useEffect } from 'react';
 import { Search, ShoppingCart, Package } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import api from '../../lib/axios';
+import { productService } from '../../api';
 import { useCartStore } from '../../store/cartStore';
 import type { Product } from '../../types';
 import StatusBadge from '../../components/StatusBadge';
 
 interface ProductGridProps {
   onProductClick: (product: Product) => void;
+  /** Filter by category slug — null means show all */
+  categorySlug?: string | null;
 }
 
-export default function ProductGrid({ onProductClick }: ProductGridProps) {
+export default function ProductGrid({ onProductClick, categorySlug }: ProductGridProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -23,8 +25,8 @@ export default function ProductGrid({ onProductClick }: ProductGridProps) {
   const loadProducts = async () => {
     setLoading(true);
     try {
-      const response = await api.get('/products');
-      setProducts(response.data.filter((p: Product) => p.status === 'AVAILABLE') || []);
+      const response = await productService.getAll();
+      setProducts((response.data || []).filter((p: Product) => p.status === 'AVAILABLE'));
     } catch (error) {
       console.error('Failed to load products in marketplace', error);
       setProducts([]);
@@ -33,10 +35,14 @@ export default function ProductGrid({ onProductClick }: ProductGridProps) {
     }
   };
 
-  const filteredProducts = products.filter((product) =>
-    product.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    product.description?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredProducts = products.filter((product) => {
+    const matchesSearch =
+      product.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.description?.toLowerCase().includes(searchQuery.toLowerCase());
+    // Category filter — client-side slug match (extend to backend ?category=slug if needed)
+    const matchesCategory = !categorySlug || (product as Product & { categorySlug?: string }).categorySlug === categorySlug;
+    return matchesSearch && matchesCategory;
+  });
 
   const handleAddToCart = (e: React.MouseEvent, product: Product) => {
     e.stopPropagation();

@@ -1,6 +1,12 @@
 import { create } from 'zustand';
+import type { UserProfile } from '../types';
 
-export interface User {
+// ============================================================
+// Auth Store — Zustand state management for authentication
+// Stores JWT token and user info in localStorage
+// ============================================================
+
+export interface AuthUser {
   id: string;
   username: string;
   email: string;
@@ -8,41 +14,55 @@ export interface User {
 }
 
 interface AuthState {
-  user: User | null;
-  profile: any | null;  // For backward compatibility with existing supabase code
+  user: AuthUser | null;
+  profile: UserProfile | null;
   token: string | null;
   loading: boolean;
-  setAuth: (user: User, token: string) => void;
-  setProfile: (profile: any) => void; // For backward compatibility
+  setAuth: (user: AuthUser, token: string) => void;
+  setProfile: (profile: UserProfile | null) => void;
+  updateUser: (updated: Partial<AuthUser>) => void;
   signOut: () => void;
   initialize: () => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   profile: null,
   token: null,
   loading: true,
+
   setAuth: (user, token) => {
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(user));
-    set({ user, profile: user, token }); // Map profile to user initially
+    set({ user, token, loading: false });
   },
+
   setProfile: (profile) => set({ profile }),
+
+  updateUser: (updated) => {
+    const currentUser = get().user;
+    if (currentUser) {
+      const newUser = { ...currentUser, ...updated };
+      localStorage.setItem('user', JSON.stringify(newUser));
+      set({ user: newUser });
+    }
+  },
+
   signOut: () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     set({ user: null, profile: null, token: null });
   },
+
   initialize: () => {
     const token = localStorage.getItem('token');
     const userStr = localStorage.getItem('user');
-    
+
     if (token && userStr) {
       try {
-        const user = JSON.parse(userStr);
-        set({ user, profile: user, token, loading: false });
-      } catch (e) {
+        const user = JSON.parse(userStr) as AuthUser;
+        set({ user, token, loading: false });
+      } catch {
         set({ user: null, profile: null, token: null, loading: false });
       }
     } else {

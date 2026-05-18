@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ShoppingBag, Mail, Lock, User } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import api from '../../lib/axios';
+import authService from '../../api/authService';
 import { useAuthStore } from '../../store/authStore';
 import toast from 'react-hot-toast';
 
@@ -15,7 +15,7 @@ export default function Register() {
     confirmPassword: '',
   });
   const [error, setError] = useState('');
-  
+
   const { setAuth } = useAuthStore();
   const navigate = useNavigate();
 
@@ -29,29 +29,28 @@ export default function Register() {
     }
 
     if (formData.password.length < 3) {
-      setError('Password is too short');
+      setError('Password must be at least 3 characters');
       return;
     }
 
     setLoading(true);
 
     try {
-      // Typically register endpoint is /api/auth/register or /api/auth/signup
-      const response = await api.post('/auth/register', {
+      const response = await authService.register({
         username: formData.username,
         email: formData.email,
         password: formData.password,
       });
 
-      // Depending on the API, register might return a token directly
-      const token = response.data.token || response.data.accessToken;
-      
+      const data = response.data;
+      const token = data.token || data.accessToken;
+
       if (token) {
         const user = {
-          id: response.data.id || '1',
-          username: formData.username,
-          email: formData.email,
-          role: response.data.role || 'USER'
+          id: data.id || '',
+          username: data.username || formData.username,
+          email: data.email || formData.email,
+          role: data.role || 'USER',
         };
         setAuth(user, token);
         toast.success('Account created and logged in!');
@@ -61,7 +60,11 @@ export default function Register() {
         navigate('/login');
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || err.response?.data?.error || 'Registration failed.');
+      setError(
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        'Registration failed.'
+      );
     } finally {
       setLoading(false);
     }
@@ -110,7 +113,7 @@ export default function Register() {
                   value={formData.username}
                   onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                   className="input-field pl-10"
-                  placeholder="long"
+                  placeholder="Choose a username"
                 />
               </div>
             </div>
@@ -125,7 +128,7 @@ export default function Register() {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   className="input-field pl-10"
-                  placeholder="long@gmail.com"
+                  placeholder="you@example.com"
                 />
               </div>
             </div>

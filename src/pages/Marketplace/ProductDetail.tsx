@@ -3,6 +3,8 @@ import { X, ShoppingCart, Package, User, MapPin, Phone } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
 import type { Product } from '../../types';
 import StatusBadge from '../../components/StatusBadge';
+import WishlistButton from '../../components/WishlistButton';
+import ReviewSection from '../../components/ReviewSection';
 
 interface ProductDetailProps {
   product: Product;
@@ -62,9 +64,12 @@ export default function ProductDetail({ product, onClose }: ProductDetailProps) 
 
           <div className="pt-4 sm:pt-0 space-y-5">
             <div>
-              <div className="flex items-start justify-between gap-3 mb-2">
+              <div className="flex items-start justify-between gap-2 mb-2">
                 <h1 className="text-2xl font-bold text-slate-900 leading-tight">{product.name}</h1>
-                <StatusBadge status={product.status || 'AVAILABLE'} />
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <WishlistButton productId={product.id} />
+                  <StatusBadge status={product.status || 'AVAILABLE'} />
+                </div>
               </div>
               <p className="text-sm text-slate-500 leading-relaxed">{product.description}</p>
             </div>
@@ -118,6 +123,9 @@ export default function ProductDetail({ product, onClose }: ProductDetailProps) 
                 Close
               </motion.button>
             </div>
+
+            {/* Reviews — below action buttons */}
+            <ReviewSection productId={product.id} />
           </div>
         </div>
       </motion.div>

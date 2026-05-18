@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ShoppingBag, Mail, Lock, ArrowRight, TrendingUp, Shield, Users } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import api from '../../lib/axios';
+import authService from '../../api/authService';
 import { useAuthStore } from '../../store/authStore';
 import toast from 'react-hot-toast';
 
@@ -11,7 +11,7 @@ export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  
+
   const { setAuth } = useAuthStore();
   const navigate = useNavigate();
 
@@ -21,20 +21,15 @@ export default function Login() {
     setLoading(true);
 
     try {
-      // The payload asked by the user includes username, email, password
-      // For login, typically username/password is used, but we send what is required
-      const response = await api.post('/auth/login', {
-        username: username,
-        password: password,
-        email: username + '@gmail.com', // fallback/mock if needed, though usually just username/password is enough
-      });
-      
-      const token = response.data.token || response.data.accessToken;
+      const response = await authService.login({ username, password });
+      const data = response.data;
+
+      const token = data.token || data.accessToken || '';
       const user = {
-        id: response.data.id || '1',
-        username: response.data.username || username,
-        email: response.data.email || '',
-        role: response.data.role || 'USER'
+        id: data.id || '',
+        username: data.username || username,
+        email: data.email || '',
+        role: data.role || 'USER',
       };
 
       if (token) {
@@ -42,14 +37,14 @@ export default function Login() {
         toast.success('Logged in successfully!');
         navigate('/');
       } else {
-        // Assume cookie/session based if no token returned
-        // Or adapt based on exact Spring Boot structure
-        setAuth(user, "dummy-token-if-cookie-based");
-        toast.success('Logged in successfully!');
-        navigate('/');
+        setError('No token received from server.');
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || err.response?.data?.error || 'Login failed. Please check your credentials.');
+      setError(
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        'Login failed. Please check your credentials.'
+      );
     } finally {
       setLoading(false);
     }
@@ -57,6 +52,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex">
+      {/* ── Left panel — Brand showcase ──────────────────── */}
       <div className="hidden lg:flex lg:w-[45%] relative overflow-hidden bg-gradient-to-br from-brand-800 via-brand-700 to-brand-500 flex-col justify-between p-12">
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-20 -left-20 w-80 h-80 rounded-full bg-white/5 blur-3xl" />
@@ -99,6 +95,7 @@ export default function Login() {
         </div>
       </div>
 
+      {/* ── Right panel — Login form ─────────────────────── */}
       <div className="flex-1 flex items-center justify-center px-6 py-12 bg-surface-50">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -108,7 +105,7 @@ export default function Login() {
         >
           <div className="lg:hidden flex items-center gap-2 mb-10">
             <div className="w-9 h-9 bg-brand-600 rounded-xl flex items-center justify-center">
-              <ShoppingBag className="w-4.5 h-4.5 text-white" />
+              <ShoppingBag className="w-4 h-4 text-white" />
             </div>
             <span className="text-lg font-bold text-slate-900">MarketHub</span>
           </div>
@@ -141,7 +138,7 @@ export default function Login() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     className="input-field pl-10"
-                    placeholder="long"
+                    placeholder="Enter your username"
                   />
                 </div>
               </div>
@@ -159,6 +156,15 @@ export default function Login() {
                     placeholder="••••••••"
                   />
                 </div>
+              </div>
+
+              <div className="flex justify-end">
+                <Link
+                  to="/forgot-password"
+                  className="text-sm text-brand-600 hover:text-brand-700 font-medium transition-colors"
+                >
+                  Forgot password?
+                </Link>
               </div>
 
               <motion.button

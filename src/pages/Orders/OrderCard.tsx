@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Package, User, MapPin, CreditCard } from 'lucide-react';
+import { Package, User, MapPin, CreditCard, Zap, Loader2 } from 'lucide-react';
 import type { Order } from '../../types';
 import StatusBadge from '../../components/StatusBadge';
+import orderService from '../../api/orderService';
+import toast from 'react-hot-toast';
 
 interface OrderCardProps {
   order: Order;
@@ -10,14 +13,37 @@ interface OrderCardProps {
 }
 
 export default function OrderCard({ order, viewType, onUpdateStatus }: OrderCardProps) {
+  const [mockPaying, setMockPaying] = useState(false);
   const otherUser = viewType === 'purchases' ? order.seller : order.buyer;
 
   // Handle missing properties to avoid TS crash
-  const createdAt = order.createdAt || new Date().toISOString(); 
+  const createdAt = order.createdAt || new Date().toISOString();
   const totalAmount = order.totalAmount || 0;
   const paymentMethod = order.paymentMethod || 'N/A';
   const shippingAddress = order.shippingAddress || 'N/A';
   const paymentStatus = order.paymentStatus || 'PENDING';
+
+  // ── [DEV] Simulate payment for a PENDING order ────────────────
+  const handleMockPayment = async () => {
+    setMockPaying(true);
+    try {
+      await orderService.triggerMockPayment(order.id);
+      toast.success('Payment simulated! Order is now PAID. ✅');
+      // Notify parent to refresh the list so the new status is reflected
+      onUpdateStatus?.(order.id, 'PAID');
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Mock payment failed.');
+      console.error('[OrderCard] Mock payment error:', err);
+    } finally {
+      setMockPaying(false);
+    }
+  };
+
+  // Show the mock-payment button to buyers when order is awaiting payment
+  const showMockPaymentBtn =
+    viewType === 'purchases' &&
+    order.status === 'PENDING' &&
+    paymentStatus === 'PENDING';
 
   return (
     <motion.div
@@ -102,6 +128,30 @@ export default function OrderCard({ order, viewType, onUpdateStatus }: OrderCard
         <div className="text-2xl font-bold text-slate-900">${totalAmount.toFixed(2)}</div>
       </div>
 
+      {/* ── [DEV] Mock Payment Button — buyer, PENDING orders only ── */}
+      {showMockPaymentBtn && (
+        <div className="mt-4 pt-4 border-t border-amber-100">
+          <p className="text-[10px] font-semibold text-amber-600 uppercase tracking-wider mb-2">
+            🧪 Dev Mode — No real gateway connected
+          </p>
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
+            disabled={mockPaying}
+            onClick={handleMockPayment}
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
+          >
+            {mockPaying ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Zap className="w-4 h-4" />
+            )}
+            {mockPaying ? 'Processing...' : 'Simulate Payment Success'}
+          </motion.button>
+        </div>
+      )}
+
+      {/* ── Seller: Update Order Status ─────────────────────────── */}
       {viewType === 'sales' && onUpdateStatus && order.status !== 'DELIVERED' && order.status !== 'CANCELLED' && (
         <div className="mt-4 pt-4 border-t border-slate-200">
           <div className="text-xs font-medium text-slate-700 mb-2">Update Order Status</div>

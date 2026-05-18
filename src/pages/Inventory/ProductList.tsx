@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, CreditCard as Edit2, Trash2, Package } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import api from '../../lib/axios';
+import { productService } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import type { Product } from '../../types';
 import StatusBadge from '../../components/StatusBadge';
@@ -24,17 +24,15 @@ export default function ProductList() {
     setLoading(true);
 
     try {
-      // Typically fetch products owned by current user
-      const response = await api.get('/products');
-      // If backend returns all products, filter by ownerId, assuming backend handles this or we can pass a param
-      // We will filter it here just in case the backend returns everything
-      const myProducts = response.data.filter((p: Product) => p.ownerId === user.id);
-      
+      // GET /api/products/me — backend filters by JWT subject (user UUID),
+      // so no client-side ownership filtering is needed or safe here.
+      const response = await productService.getMyProducts();
+
       // Sort by newest
-      myProducts.sort((a: Product, b: Product) => 
+      const myProducts = [...response.data].sort((a: Product, b: Product) =>
         new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
       );
-      
+
       setProducts(myProducts);
     } catch (err) {
       toast.error('Failed to load products');
@@ -48,7 +46,7 @@ export default function ProductList() {
     if (!confirm('Are you sure you want to delete this product?')) return;
 
     try {
-      await api.delete(`/products/${productId}`);
+      await productService.delete(productId);
       setProducts(products.filter(p => p.id !== productId));
       toast.success('Product deleted successfully');
     } catch (err) {

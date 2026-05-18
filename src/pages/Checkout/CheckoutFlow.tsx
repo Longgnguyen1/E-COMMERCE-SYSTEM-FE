@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin, CreditCard, Check, QrCode } from 'lucide-react';
-import api from '../../lib/axios';
+import { orderService } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
 
@@ -47,7 +47,7 @@ export default function CheckoutFlow({ onComplete, onCancel }: CheckoutFlowProps
         }))
       };
 
-      const response = await api.post('/orders', orderPayload);
+      const response = await orderService.create(orderPayload);
       
       setOrderId(response.data.id || 'ORDER-' + Math.floor(Math.random() * 10000));
       

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ShoppingBag, Store, Filter } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
-import api from '../../lib/axios';
+import { orderService } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import type { Order } from '../../types';
 import OrderCard from './OrderCard';
@@ -25,16 +25,16 @@ export default function OrderList() {
     try {
       // Assuming a generic /orders gets related orders for user
       // Or we should call specific endpoints if they exist. We'll fetch all and filter for now as fallback.
-      const response = await api.get('/orders');
-      let data = response.data || [];
+      const response = await orderService.getAll();
+      let data: Order[] = response.data || [];
       
       if (viewType === 'purchases') {
-        data = data.filter((o: any) => o.buyer_id === user.id || o.buyer?.id === user.id || o.buyerId === user.id);
+        data = data.filter((o) => o.buyerId === user.id);
       } else {
-        data = data.filter((o: any) => o.seller_id === user.id || o.seller?.id === user.id || o.sellerId === user.id);
+        data = data.filter((o) => o.sellerId === user.id);
       }
       
-      data.sort((a: any, b: any) => new Date(b.createdAt || b.created_at || 0).getTime() - new Date(a.createdAt || a.created_at || 0).getTime());
+      data.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
       setOrders(data);
     } catch (err) {
       console.error('Failed to load orders', err);
@@ -45,7 +45,7 @@ export default function OrderList() {
 
   const handleUpdateStatus = async (orderId: string, status: Order['status']) => {
     try {
-      await api.put(`/orders/${orderId}/status`, { status });
+      await orderService.updateStatus(orderId, status);
       toast.success('Order status updated');
       loadOrders();
     } catch (err) {

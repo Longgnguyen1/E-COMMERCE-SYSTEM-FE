@@ -30,7 +30,7 @@ export default function Layout({ children }: LayoutProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-8">
-              <div className="flex items-center gap-2.5" onClick={() => navigate('/')} style={{cursor: 'pointer'}}>
+              <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => navigate('/')}>
                 <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center">
                   <ShoppingBag className="w-4 h-4 text-white" />
                 </div>
@@ -84,7 +84,7 @@ export default function Layout({ children }: LayoutProps) {
                 className="p-2.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all duration-150"
                 title="Sign out"
               >
-                <LogOut className="w-4.5 h-4.5" />
+                <LogOut className="w-4 h-4" />
               </button>
             </div>
           </div>
