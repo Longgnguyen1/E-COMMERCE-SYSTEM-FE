@@ -8,10 +8,21 @@ import type { Order } from '../types';
 
 const orderService = {
   /**
+   * Get orders, optionally filtered by branchId.
+   */
+  getOrders: (branchId?: string) => {
+    return api.get<Order[]>('/orders', {
+      params: branchId ? { branchId } : undefined,
+    });
+  },
+
+  /**
    * Get all orders for the current user.
    */
-  getAll: () => {
-    return api.get<Order[]>('/orders');
+  getAll: (branchId?: string) => {
+    return api.get<Order[]>('/orders', {
+      params: branchId ? { branchId } : undefined,
+    });
   },
 
   /**

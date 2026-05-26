@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Minus, Plus, Trash2, ShoppingBag } from 'lucide-react';
+import { X, Minus, Plus, Trash2, ReceiptText, ShoppingBag } from 'lucide-react';
 import { useCartStore } from '../store/cartStore';
 
 interface CartDrawerProps {
@@ -37,7 +37,7 @@ export default function CartDrawer({ onCheckout }: CartDrawerProps) {
             className="fixed right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl z-50 flex flex-col"
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-              <h2 className="text-xl font-bold text-slate-900">Shopping Cart</h2>
+              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2"><ReceiptText className="w-5 h-5 text-indigo-600" /> Hóa đơn tạm tại quầy</h2>
               <button
                 onClick={toggleCart}
                 className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
@@ -50,8 +50,8 @@ export default function CartDrawer({ onCheckout }: CartDrawerProps) {
               {items.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center">
                   <ShoppingBag className="w-16 h-16 text-slate-300 mb-4" />
-                  <h3 className="text-lg font-medium text-slate-900 mb-2">Your cart is empty</h3>
-                  <p className="text-slate-600">Add some products to get started</p>
+                  <h3 className="text-lg font-medium text-slate-900 mb-2">Hóa đơn đang trống</h3>
+                  <p className="text-slate-600">Thêm mặt hàng vào hóa đơn để bắt đầu</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -84,7 +84,7 @@ export default function CartDrawer({ onCheckout }: CartDrawerProps) {
                             {item.product.name}
                           </h3>
                           <p className="text-sm text-slate-600 mb-2">
-                            ${item.product.price.toFixed(2)} each
+                            {Number(item.product.price).toLocaleString('vi-VN')}đ / sản phẩm
                           </p>
 
                           <div className="flex items-center space-x-3">
@@ -125,8 +125,8 @@ export default function CartDrawer({ onCheckout }: CartDrawerProps) {
                         </div>
 
                         <div className="text-right">
-                          <div className="font-bold text-slate-900">
-                            ${(item.product.price * item.quantity).toFixed(2)}
+                           <div className="font-bold text-slate-900">
+                             {(item.product.price * item.quantity).toLocaleString('vi-VN')}đ
                           </div>
                         </div>
                       </div>
@@ -139,9 +139,9 @@ export default function CartDrawer({ onCheckout }: CartDrawerProps) {
             {items.length > 0 && (
               <div className="border-t border-slate-200 px-6 py-4 space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-lg font-semibold text-slate-900">Total</span>
-                  <span className="text-2xl font-bold text-slate-900">
-                    ${totalAmount.toFixed(2)}
+                   <span className="text-lg font-semibold text-slate-900">Tổng hóa đơn</span>
+                  <span className="text-2xl font-bold text-indigo-700">
+                    {totalAmount.toLocaleString('vi-VN')}đ
                   </span>
                 </div>
 
@@ -151,7 +151,7 @@ export default function CartDrawer({ onCheckout }: CartDrawerProps) {
                   onClick={handleCheckout}
                   className="w-full py-3.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium shadow-sm"
                 >
-                  Proceed to Checkout
+                  🧾 Xuất hóa đơn & Sinh mã VietQR
                 </motion.button>
               </div>
             )}

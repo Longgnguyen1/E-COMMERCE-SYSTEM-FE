@@ -54,7 +54,7 @@ export default function Register() {
         };
         setAuth(user, token);
         toast.success('Account created and logged in!');
-        navigate('/');
+        navigate('/dashboard');
       } else {
         toast.success('Account created! Please log in.');
         navigate('/login');

@@ -49,6 +49,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: () => {
+    // Wipe the in-memory cart state before clearing auth.
+    // This prevents cart data leakage between different user sessions.
+    // The user-scoped localStorage key (cart_<id>) is left on disk but
+    // the live Zustand state is reset so the next user starts empty.
+    import('../store/cartStore').then(({ useCartStore }) => {
+      useCartStore.getState().clearCart();
+    });
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     set({ user: null, profile: null, token: null });

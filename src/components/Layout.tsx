@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { ShoppingCart, User, Package, Store, MessageCircle, LogOut, ShoppingBag } from 'lucide-react';
+import { ShoppingCart, User, Receipt, Store, MessageCircle, LogOut, LayoutDashboard } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useCartStore } from '../store/cartStore';
@@ -9,10 +9,10 @@ interface LayoutProps {
 }
 
 const navItems = [
-  { id: '/', label: 'Marketplace', icon: ShoppingBag },
-  { id: '/inventory', label: 'My Inventory', icon: Store },
-  { id: '/orders', label: 'Orders', icon: Package },
-  { id: '/chat', label: 'Messages', icon: MessageCircle },
+  { id: '/', label: 'POS & Tổng quan', icon: LayoutDashboard },
+  { id: '/inventory', label: 'Hàng hóa Chi nhánh', icon: Store },
+  { id: '/orders', label: 'Hóa đơn', icon: Receipt },
+  { id: '/chat', label: 'Tin nhắn', icon: MessageCircle },
 ];
 
 export default function Layout({ children }: LayoutProps) {
@@ -32,9 +32,9 @@ export default function Layout({ children }: LayoutProps) {
             <div className="flex items-center gap-8">
               <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => navigate('/')}>
                 <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center">
-                  <ShoppingBag className="w-4 h-4 text-white" />
+                  <LayoutDashboard className="w-4 h-4 text-white" />
                 </div>
-                <span className="text-lg font-bold text-slate-900 tracking-tight">MarketHub</span>
+                <span className="text-lg font-bold text-slate-900 tracking-tight">POS Manager</span>
               </div>
 
               <nav className="hidden md:flex items-center gap-1">

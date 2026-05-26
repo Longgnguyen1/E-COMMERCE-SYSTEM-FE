@@ -3,32 +3,47 @@ import type { UserProfile } from '../types';
 
 // ============================================================
 // Profile API Service — Spring Boot 3 Backend + MinIO Storage
-// Endpoints: /api/users/profile/*
+//
+// Endpoint convention (JWT-based):
+//   GET /api/profile/{id}        → Fetch profile details
+//   PUT /api/profile/{id}        → Update profile details
+//   POST /api/profile/avatar     → Upload avatar to MinIO
 // ============================================================
 
 const profileService = {
   /**
-   * Get current user's profile.
+   * Get user's profile by ID.
+   * Endpoint: GET /api/profile/{userId}
    */
-  getProfile: () => {
-    return api.get<UserProfile>('/users/profile');
+  getProfile: (userId: string) => {
+    return api.get<UserProfile>(`/profile/${userId}`);
   },
 
   /**
-   * Update profile info (fullName, phone, address, bio).
+   * Get public profile of any user by their UUID.
+   * Endpoint: GET /api/profile/{userId}
    */
-  updateProfile: (data: Partial<UserProfile>) => {
-    return api.put<UserProfile>('/users/profile', data);
+  getPublicProfile: (userId: string) => {
+    return api.get<UserProfile>(`/profile/${userId}`);
+  },
+
+  /**
+   * Update user's profile info.
+   * Endpoint: PUT /api/profile/{userId}
+   */
+  updateProfile: (userId: string, data: Partial<UserProfile>) => {
+    return api.put<UserProfile>(`/profile/${userId}`, data);
   },
 
   /**
    * Upload avatar image to MinIO via Spring Boot.
-   * MUST use FormData with 'image' key matching @RequestParam on backend.
+   * Key MUST be 'file' — matches @RequestParam("file") on backend.
+   * Endpoint: POST /api/profile/avatar
    */
   uploadAvatar: (file: File) => {
     const formData = new FormData();
-    formData.append('image', file); // 'image' must match Spring Boot @RequestParam
-    return api.post<UserProfile>('/users/profile/avatar', formData, {
+    formData.append('file', file); // 'file' matches Spring Boot @RequestParam
+    return api.post<string>('/profile/avatar', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },

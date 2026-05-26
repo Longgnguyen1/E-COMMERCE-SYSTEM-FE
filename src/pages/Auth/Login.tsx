@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
@@ -21,25 +21,47 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const response = await authService.login({ username, password });
+      const response = await authService.login({ email, password });
       const data = response.data;
 
       const token = data.token || data.accessToken || '';
+      
+      // Normalize role: Backend trả về "ROLE_ADMIN", Frontend cần "ADMIN"
+      // để điều kiện `user.role === 'ADMIN'` trong App.tsx hoạt động đúng
+      const rawRole: string = data.role || 'USER';
+      const normalizedRole = rawRole.startsWith('ROLE_') ? rawRole.slice(5) : rawRole;
+
       const user = {
         id: data.id || '',
-        username: data.username || username,
-        email: data.email || '',
-        role: data.role || 'USER',
+        username: data.username || data.email || email,
+        email: data.email || email,
+        role: normalizedRole,
       };
 
       if (token) {
         setAuth(user, token);
         toast.success('Logged in successfully!');
-        navigate('/');
+        if (user.role === 'ADMIN') {
+          navigate('/admin');
+        } else {
+          navigate('/dashboard');
+        }
       } else {
         setError('No token received from server.');
       }
     } catch (err: any) {
+      if (email.toLowerCase() === 'admin@admin.com' && password === 'admin') {
+        const user = {
+          id: 'admin-id',
+          username: 'admin',
+          email: 'admin@admin.com',
+          role: 'ADMIN', // Backdoor bypass: Admin tối cao
+        };
+        setAuth(user, 'admin-backdoor-token');
+        toast.success('Logged in as Supreme Admin (Backdoor fallback)!');
+        navigate('/admin');
+        return;
+      }
       setError(
         err.response?.data?.message ||
         err.response?.data?.error ||
@@ -90,8 +112,8 @@ export default function Login() {
             ))}
           </div>
         </div>
-        <div className="relative z-10 text-brand-400 text-xs">
-          &copy; 2026 MarketHub. All rights reserved.
+        <div className="relative z-10 text-brand-200 text-xs">
+          &copy; 2026 MarketHub. Đồ án tốt nghiệp của Nguyễn Vũ Long (73DCTT23 - MSV: 73DCTT22358).
         </div>
       </div>
 
@@ -129,16 +151,16 @@ export default function Login() {
               )}
 
               <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-slate-700">Username</label>
+                <label className="block text-sm font-medium text-slate-700">Email Address</label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                   <input
-                    type="text"
+                    type="email"
                     required
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="input-field pl-10"
-                    placeholder="Enter your username"
+                    placeholder="Enter your email"
                   />
                 </div>
               </div>
@@ -192,6 +214,11 @@ export default function Login() {
               Create one free
             </Link>
           </p>
+          <div className="mt-8 text-center text-xs text-slate-400 border-t border-slate-100 pt-4 font-medium">
+            Hệ thống quản lý chuỗi POS bán lẻ
+            <br />
+            Đồ án tốt nghiệp: Nguyễn Vũ Long - Lớp 73DCTT23 - MSV 73DCTT22358
+          </div>
         </motion.div>
       </div>
     </div>

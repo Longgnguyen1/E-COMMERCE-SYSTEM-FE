@@ -24,7 +24,10 @@ export interface Product {
   soldQuantity?: number;
   productImageUrl?: string;
   warehouse?: string;
-  supplier?: string;
+  /** Category UUID — sent to backend on create/update */
+  categoryId?: string;
+  /** Category display name — populated by backend join */
+  categoryName?: string;
   status: 'AVAILABLE' | 'OUT_OF_STOCK' | 'HIDDEN';
   createdAt?: string;
   updatedAt?: string;
@@ -147,4 +150,19 @@ export interface ResetPasswordRequest {
   email: string;
   otp: string;
   newPassword: string;
+}
+
+// ─── CRM Customer Models ───────────────────────────────────────
+export type CustomerType = 'NORMAL' | 'LOYAL' | 'VIP' | 'DIAMOND' | 'SILVER' | 'GOLD' | 'PLATINUM';
+
+export interface Customer {
+  id: string;
+  fullName: string;
+  phone: string;
+  customerType: CustomerType;
+  totalSpent: number;
+  discountPercentage: number;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }

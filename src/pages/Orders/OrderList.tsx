@@ -26,7 +26,10 @@ export default function OrderList() {
       // Assuming a generic /orders gets related orders for user
       // Or we should call specific endpoints if they exist. We'll fetch all and filter for now as fallback.
       const response = await orderService.getAll();
-      let data: Order[] = response.data || [];
+      const resData = response.data;
+      let data: Order[] = resData && (resData as any).content 
+        ? (resData as any).content 
+        : (Array.isArray(resData) ? resData : []);
       
       if (viewType === 'purchases') {
         data = data.filter((o) => o.buyerId === user.id);
@@ -69,7 +72,7 @@ export default function OrderList() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-slate-900 mb-4">Order Management</h2>
+        <h2 className="text-2xl font-bold text-slate-900 mb-4">Quản lý Hóa đơn</h2>
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
           <div className="inline-flex rounded-lg border border-slate-200 p-1 bg-white">
@@ -82,7 +85,7 @@ export default function OrderList() {
               }`}
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>My Purchases</span>
+              <span>Hóa đơn của tôi</span>
             </button>
             <button
               onClick={() => setViewType('sales')}
@@ -93,7 +96,7 @@ export default function OrderList() {
               }`}
             >
               <Store className="w-4 h-4" />
-              <span>My Sales</span>
+              <span>Hóa đơn bán ra</span>
             </button>
           </div>
 
@@ -125,12 +128,12 @@ export default function OrderList() {
             )}
           </div>
           <h3 className="text-lg font-medium text-slate-900 mb-2">
-            No {viewType === 'purchases' ? 'purchases' : 'sales'} yet
+            Chưa có {viewType === 'purchases' ? 'hóa đơn mua' : 'hóa đơn bán'}
           </h3>
           <p className="text-slate-600">
             {viewType === 'purchases'
-              ? 'Start shopping to see your orders here'
-              : 'Your sales will appear here once customers make purchases'}
+              ? 'Hãy mua hàng để xem hóa đơn tại đây'
+              : 'Hóa đơn bán ra sẽ xuất hiện khi khách hàng mua hàng'}
           </p>
         </div>
       ) : (

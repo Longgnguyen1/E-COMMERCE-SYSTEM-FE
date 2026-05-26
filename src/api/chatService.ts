@@ -9,12 +9,10 @@ import type { ChatMessage } from '../types';
 
 const chatService = {
   /**
-   * Load chat history between two users from the database.
+   * Load chat history between the current user and a partner from the database.
    */
-  getHistory: (user1: string, user2: string) => {
-    return api.get<ChatMessage[]>('/chat/history', {
-      params: { user1, user2 },
-    });
+  getHistory: (partnerId: string) => {
+    return api.get<ChatMessage[]>(`/chat/history/${partnerId}`);
   },
 
   /**

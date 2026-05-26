@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { User, Mail, Phone, MapPin, Save, Plus, Edit2 } from 'lucide-react';
+import { User, Mail, Phone, MapPin, Save, Plus, Edit2, ArrowLeft } from 'lucide-react';
 import profileService from '../../api/profileService';
 import { useAuthStore } from '../../store/authStore';
 import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
 
 // ============================================================
 // Profile Page — Avatar upload with "+" icon overlay to MinIO
@@ -14,6 +15,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -29,8 +31,9 @@ export default function ProfilePage() {
   }, [user]);
 
   const loadProfileData = async () => {
+    if (!user?.id) return;
     try {
-      const response = await profileService.getProfile();
+      const response = await profileService.getProfile(user.id);
       if (response.data) {
         setFormData({
           fullName: response.data.fullName || user?.username || '',
@@ -55,20 +58,20 @@ export default function ProfilePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user?.id) return;
     setLoading(true);
 
     try {
-      const response = await profileService.updateProfile({
+      const response = await profileService.updateProfile(user.id, {
         fullName: formData.fullName,
         phone: formData.phone,
         address: formData.address,
       });
 
       setProfile(response.data);
-      toast.success('Profile updated successfully!');
+      toast.success('Hồ sơ đã được cập nhật thành công!');
     } catch (err: any) {
-      toast.error('Failed to update profile');
+      toast.error('Cập nhật hồ sơ thất bại');
       console.error(err);
     } finally {
       setLoading(false);
@@ -76,22 +79,22 @@ export default function ProfilePage() {
   };
 
   /**
-   * Avatar upload handler — sends FormData with 'image' key to MinIO via Spring Boot.
+   * Avatar upload handler — sends FormData with 'file' key to MinIO via Spring Boot.
    * Triggered when user selects a file after clicking the "+" overlay.
    */
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file || !user?.id) return;
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+      toast.error('Vui lòng chọn file ảnh hợp lệ');
       return;
     }
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image must be less than 5MB');
+      toast.error('Kích thước ảnh phải nhỏ hơn 5MB');
       return;
     }
 
@@ -99,14 +102,17 @@ export default function ProfilePage() {
 
     try {
       const response = await profileService.uploadAvatar(file);
-      // Backend returns updated profile with new avatarUrl from MinIO
-      const newAvatarUrl = response.data.avatarUrl || response.data;
+      // Backend returns raw string URL of the uploaded image
+      const newAvatarUrl = response.data;
 
-      setFormData((prev) => ({ ...prev, avatarUrl: newAvatarUrl as string }));
-      setProfile({ ...(profile || { id: '', fullName: '' }), avatarUrl: newAvatarUrl as string });
-      toast.success('Avatar uploaded to MinIO!');
+      setFormData((prev) => ({ ...prev, avatarUrl: newAvatarUrl }));
+      setProfile({ 
+        ...(profile || { id: user.id, fullName: formData.fullName }), 
+        avatarUrl: newAvatarUrl 
+      });
+      toast.success('Ảnh đại diện đã được tải lên thành công!');
     } catch (err) {
-      toast.error('Failed to upload avatar');
+      toast.error('Tải ảnh đại diện thất bại');
       console.error(err);
     } finally {
       setUploading(false);
@@ -116,7 +122,25 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto py-8">
+    <div className="max-w-3xl mx-auto py-8 px-4">
+      {/* ── Nút quay lại Dashboard nổi bật phía trên cùng ── */}
+      <div className="mb-6">
+        <button
+          type="button"
+          onClick={() => {
+            if (user?.role === 'ADMIN') {
+              navigate('/admin');
+            } else {
+              navigate('/dashboard');
+            }
+          }}
+          className="flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-semibold rounded-xl border border-slate-200 shadow-sm transition-all duration-200 active:scale-95"
+        >
+          <ArrowLeft className="w-4 h-4 text-slate-500" />
+          <span>Quay lại Dashboard</span>
+        </button>
+      </div>
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -195,7 +219,7 @@ export default function ProfilePage() {
                 {formData.fullName || user?.username}
               </h1>
               <p className="text-slate-500 font-medium flex items-center gap-1.5 mt-1">
-                <span className="w-2 h-2 rounded-full bg-green-500 inline-block" /> Online
+                <span className="w-2 h-2 rounded-full bg-green-500 inline-block animate-pulse" /> Trực tuyến
               </p>
             </div>
           </div>
@@ -203,10 +227,39 @@ export default function ProfilePage() {
           {/* ── Profile form ─────────────────────────────── */}
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Username (Locked / Read-only) */}
               <div className="space-y-2">
                 <label className="block text-sm font-semibold text-slate-700">
                   <User className="inline w-4 h-4 mr-1.5 text-slate-400" />
-                  Full Name
+                  Tên tài khoản (Username)
+                </label>
+                <input
+                  type="text"
+                  readOnly
+                  value={user?.username || ''}
+                  className="w-full px-4 py-3 border border-slate-200 rounded-xl bg-slate-100/50 text-slate-500 cursor-not-allowed font-medium outline-none"
+                />
+              </div>
+
+              {/* Email (Locked / Read-only) */}
+              <div className="space-y-2">
+                <label className="block text-sm font-semibold text-slate-700">
+                  <Mail className="inline w-4 h-4 mr-1.5 text-slate-400" />
+                  Địa chỉ Email
+                </label>
+                <input
+                  type="email"
+                  readOnly
+                  value={user?.email || ''}
+                  className="w-full px-4 py-3 border border-slate-200 rounded-xl bg-slate-100/50 text-slate-500 cursor-not-allowed font-medium outline-none"
+                />
+              </div>
+
+              {/* Full Name (Editable) */}
+              <div className="space-y-2">
+                <label className="block text-sm font-semibold text-slate-700">
+                  <User className="inline w-4 h-4 mr-1.5 text-slate-400" />
+                  Họ tên hiển thị
                 </label>
                 <div className="relative">
                   <input
@@ -220,23 +273,11 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-slate-700">
-                  <Mail className="inline w-4 h-4 mr-1.5 text-slate-400" />
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  disabled
-                  value={user?.email || ''}
-                  className="w-full px-4 py-3 border border-slate-200 rounded-xl bg-slate-100/50 text-slate-500 cursor-not-allowed font-medium"
-                />
-              </div>
-
+              {/* Phone Number (Editable) */}
               <div className="space-y-2">
                 <label className="block text-sm font-semibold text-slate-700">
                   <Phone className="inline w-4 h-4 mr-1.5 text-slate-400" />
-                  Phone Number
+                  Số điện thoại
                 </label>
                 <input
                   type="tel"
@@ -247,17 +288,18 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <div className="space-y-2">
+              {/* Address (Editable) */}
+              <div className="space-y-2 md:col-span-2">
                 <label className="block text-sm font-semibold text-slate-700">
                   <MapPin className="inline w-4 h-4 mr-1.5 text-slate-400" />
-                  Address
+                  Địa chỉ liên hệ
                 </label>
                 <input
                   type="text"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none transition-all"
-                  placeholder="Street, City, Country"
+                  placeholder="Số nhà, Tên đường, Thành phố, Quốc gia"
                 />
               </div>
             </div>
@@ -275,7 +317,7 @@ export default function ProfilePage() {
                 ) : (
                   <>
                     <Save className="w-5 h-5" />
-                    <span>Save Changes</span>
+                    <span>Lưu Thay Đổi</span>
                   </>
                 )}
               </motion.button>

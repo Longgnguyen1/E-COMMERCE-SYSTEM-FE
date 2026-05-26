@@ -43,15 +43,15 @@ const productService = {
   /**
    * Update an existing product.
    */
-  update: (id: string, data: Partial<Product>) => {
-    return api.put<Product>(`/products/${id}`, data);
+  update: (id: string, data: Partial<Product>, config?: any) => {
+    return api.put<Product>(`/products/${id}`, data, config);
   },
 
   /**
    * Delete a product.
    */
-  delete: (id: string) => {
-    return api.delete(`/products/${id}`);
+  delete: (id: string, config?: any) => {
+    return api.delete(`/products/${id}`, config);
   },
 
   /**

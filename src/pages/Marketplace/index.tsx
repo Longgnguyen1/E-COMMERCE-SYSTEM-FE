@@ -5,27 +5,30 @@ import ProductDetail from './ProductDetail';
 import CategorySidebar from '../../components/CategorySidebar';
 import type { Product } from '../../types';
 
-export default function MarketplacePage() {
+interface MarketplacePageProps {
+  onBuyNow?: (product: Product) => void;
+}
+
+export default function MarketplacePage({ onBuyNow }: MarketplacePageProps) {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
+  const handleBuyNow = (product: Product) => {
+    setSelectedProduct(null); // close detail modal if open
+    onBuyNow?.(product);
+  };
+
   return (
     <>
-      {/* Responsive layout: sidebar (desktop) + product grid */}
       <div className="flex gap-6 items-start">
-        {/* Category sidebar — hidden on mobile, visible md+ */}
         <div className="hidden md:block w-56 flex-shrink-0 sticky top-24">
-          <CategorySidebar
-            onSelectCategory={setActiveCategory}
-            activeSlug={activeCategory}
-          />
+          <CategorySidebar onSelectCategory={setActiveCategory} activeSlug={activeCategory} />
         </div>
-
-        {/* Main product area */}
         <div className="flex-1 min-w-0">
           <ProductGrid
             onProductClick={setSelectedProduct}
             categorySlug={activeCategory}
+            onBuyNow={handleBuyNow}
           />
         </div>
       </div>
@@ -35,10 +38,10 @@ export default function MarketplacePage() {
           <ProductDetail
             product={selectedProduct}
             onClose={() => setSelectedProduct(null)}
+            onBuyNow={handleBuyNow}
           />
         )}
       </AnimatePresence>
     </>
   );
 }
-

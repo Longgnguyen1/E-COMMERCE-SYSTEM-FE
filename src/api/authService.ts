@@ -6,7 +6,7 @@ import api from './axiosConfig';
 // ============================================================
 
 export interface LoginRequest {
-  username: string;
+  email: string;
   password: string;
 }
 
@@ -42,7 +42,7 @@ export interface AuthResponse {
 
 const authService = {
   /**
-   * Login with username & password.
+   * Login with email & password.
    * Returns JWT token + user info.
    */
   login: (data: LoginRequest) => {

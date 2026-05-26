@@ -93,7 +93,7 @@ export default function ReviewSection({ productId }: ReviewSectionProps) {
         <div className="flex items-center gap-2">
           <MessageSquare className="w-4 h-4 text-slate-500" />
           <h3 className="font-semibold text-slate-900 text-sm">
-            Reviews{reviews.length > 0 && ` (${reviews.length})`}
+            Phản hồi & Chăm sóc KH{reviews.length > 0 && ` (${reviews.length})`}
           </h3>
           {reviews.length > 0 && (
             <div className="flex items-center gap-1 ml-1">
@@ -109,7 +109,7 @@ export default function ReviewSection({ productId }: ReviewSectionProps) {
           onClick={() => setShowForm((v) => !v)}
           className="text-xs font-medium text-indigo-600 hover:text-indigo-700 transition-colors"
         >
-          {showForm ? 'Cancel' : '+ Write a Review'}
+          {showForm ? 'Hủy' : '+ Viết phản hồi'}
         </button>
       </div>
 
@@ -127,19 +127,19 @@ export default function ReviewSection({ productId }: ReviewSectionProps) {
             <div className="bg-slate-50 rounded-xl p-4 space-y-3 border border-slate-100">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                  Your Rating
+                  Mức độ hài lòng
                 </label>
                 <StarRating value={newRating} onChange={setNewRating} size={24} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                  Comment
+                  Nội dung phản hồi
                 </label>
                 <textarea
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   rows={3}
-                  placeholder="Share your experience with this product..."
+                  placeholder="Chia sẻ trải nghiệm mua hàng của bạn..."
                   className="input-field resize-none text-sm w-full bg-white border border-slate-200 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-indigo-500"
                   maxLength={500}
                 />
@@ -159,7 +159,7 @@ export default function ReviewSection({ productId }: ReviewSectionProps) {
                 ) : (
                   <Send className="w-3.5 h-3.5" />
                 )}
-                {submitting ? 'Submitting...' : 'Submit Review'}
+                {submitting ? 'Gửi phản hồi...' : 'Gửi phản hồi'}
               </motion.button>
             </div>
           </motion.form>
@@ -182,7 +182,7 @@ export default function ReviewSection({ productId }: ReviewSectionProps) {
       ) : reviews.length === 0 ? (
         <div className="text-center py-6 bg-slate-50 rounded-xl">
           <Star className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-          <p className="text-sm text-slate-500">No reviews yet. Be the first!</p>
+          <p className="text-sm text-slate-500">Chưa có phản hồi. Hãy là người đầu tiên!</p>
         </div>
       ) : (
         <div className="space-y-3 max-h-72 overflow-y-auto pr-1">

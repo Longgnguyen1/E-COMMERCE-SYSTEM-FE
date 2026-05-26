@@ -116,7 +116,7 @@ export default function CategorySidebar({ onSelectCategory, activeSlug }: Catego
       {/* Header */}
       <div className="px-4 py-3.5 border-b border-slate-100 flex items-center gap-2">
         <Layers className="w-4 h-4 text-indigo-500" />
-        <span className="text-sm font-semibold text-slate-800">Categories</span>
+        <span className="text-sm font-semibold text-slate-800">Nhóm ngành hàng</span>
       </div>
 
       <div className="p-2">
@@ -130,7 +130,7 @@ export default function CategorySidebar({ onSelectCategory, activeSlug }: Catego
           }`}
         >
           <Tag className="w-3.5 h-3.5 flex-shrink-0 text-slate-400" />
-          <span>All Products</span>
+          <span>Tất cả hàng hóa</span>
         </button>
 
         {loading ? (
@@ -145,7 +145,7 @@ export default function CategorySidebar({ onSelectCategory, activeSlug }: Catego
             ))}
           </div>
         ) : tree.length === 0 ? (
-          <p className="text-xs text-slate-400 px-3 py-2">No categories available</p>
+          <p className="text-xs text-slate-400 px-3 py-2">Chưa có nhóm ngành hàng</p>
         ) : (
           <div className="space-y-0.5">
             {tree.map((cat) => (
