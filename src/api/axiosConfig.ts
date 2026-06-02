@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 
 // ============================================================
 // Axios Instance — configured for Java Spring Boot 3 Backend
-// Base URL: http://localhost:8080/api
+// Base URL: http://localhost:8081/api
 //
 // CORS Policy:
 //   - Backend: WebMvcConfigurer allowCredentials = true
@@ -15,7 +15,7 @@ import toast from 'react-hot-toast';
 //   - Auto-injected as "Authorization: Bearer <token>" on every request
 // ============================================================
 
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL = 'http://localhost:8081/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,

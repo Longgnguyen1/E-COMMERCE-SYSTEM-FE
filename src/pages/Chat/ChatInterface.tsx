@@ -21,11 +21,12 @@ export default function ChatInterface() {
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [initChatSent, setInitChatSent] = useState(false);
+  const [chatMode, setChatMode] = useState<'ADMIN' | 'CHATBOT'>('CHATBOT');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Chatbot ID is scoped to current user: user.id + "shop"
-  const botPartnerId = user ? `${user.id}shop` : 'chatbot';
+  const botPartnerId = 'CHATBOT';
 
   // ── WebSocket message handler ─────────────────────────────
   const handleWsMessage = useCallback(
@@ -41,7 +42,7 @@ export default function ChatInterface() {
         createdAt: data.createdAt || new Date().toISOString(),
       };
       setMessages((prev) => {
-        // Prevent duplicate logs if already present locally (e.g. from optimistic update)
+        // Prevent duplicate logs if already present locally
         if (prev.some(m => m.id === chatMsg.id || (m.content === chatMsg.content && m.senderId === chatMsg.senderId && Math.abs(new Date(m.createdAt || 0).getTime() - new Date(chatMsg.createdAt || 0).getTime()) < 1000))) {
           return prev;
         }
@@ -63,8 +64,33 @@ export default function ChatInterface() {
     if (!user) return;
     setLoading(true);
     try {
-      const response = await chatService.getHistory(botPartnerId);
-      setMessages(response.data || []);
+      // Fetch history for chatbot
+      const resBot = await chatService.getHistoryQuery(user.email, botPartnerId);
+      // Fetch history for admin desk
+      const resAdmin = await chatService.getHistoryQuery(user.email, 'ADMIN');
+      
+      const mapMessage = (m: any): ChatMessage => ({
+        id: m.id?.toString() || Math.random().toString(),
+        senderId: m.senderId,
+        recipientId: m.recipientId || m.receiverId,
+        content: m.content || m.message,
+        message: m.content || m.message,
+        type: 'CHAT',
+        createdAt: m.timestamp || m.createdAt || new Date().toISOString(),
+      });
+
+      const combined = [
+        ...(resBot.data || []).map(mapMessage),
+        ...(resAdmin.data || []).map(mapMessage)
+      ];
+
+      // Sort combined history by timestamp
+      combined.sort((a, b) => {
+        const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return timeA - timeB;
+      });
+      setMessages(combined);
     } catch (err) {
       console.error('Failed to load chat history', err);
       toast.error('Lỗi khi tải lịch sử chat');
@@ -95,63 +121,12 @@ export default function ChatInterface() {
   // Auto-scroll on new messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages, chatMode]);
 
   // Focus input on select
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
-
-  // ── Bot Brain — Contextual Answers ──────────────────────────
-  const getBotResponse = (input: string): string => {
-    const text = input.toLowerCase().trim();
-    if (text.includes('pos') || text.includes('bán lẻ') || text.includes('vietqr') || text.includes('crm') || text.includes('thanh toán')) {
-      return `Cổng POS Bán hàng (Tab 3) cho phép bạn lên đơn hàng lẻ tại quầy nhanh chóng. Hướng dẫn các bước sử dụng:
-1. Thêm hàng vào giỏ: Nhân viên POS click chọn sản phẩm từ lưới hàng hóa, chọn chi nhánh xuất hàng và số lượng phù hợp.
-2. Tra cứu CRM: Nhập số điện thoại khách hàng ở ô CRM để tra cứu thông tin. Hệ thống tự động bốc hạng VIP (Loyal, Silver, Gold, VIP, Platinum, Diamond) để áp mức giảm giá tự động từ 5% đến 25% lên tổng tiền.
-3. Thanh toán VietQR: Nhấn "Tiếp tục thanh toán" để hệ thống render động mã QR thanh toán ngân hàng (chuẩn VietQR qua api.vietqr.io) chứa số tiền và thông tin hóa đơn.
-4. Hoàn tất: Khi khách thanh toán thành công, nhấn "Xác nhận thành công". Frontend sẽ gửi lệnh POST /api/orders để chạy PlaceOrderUseCase tại Backend (ghi UUID đơn hàng, đóng băng đơn giá bán vào order_items, trừ kho vật lý và dọn giỏ hàng tạm Redis). Sau đó hệ thống tự động chuyển sang Tab 4 để quản lý hóa đơn.`;
-    }
-    
-    if (text.includes('thống kê') || text.includes('dashboard') || text.includes('doanh thu') || text.includes('biểu đồ')) {
-      return `Phân hệ Dashboard & Thống kê tổng quan (Tab 1) cung cấp số liệu phân tích trực quan sử dụng thư viện Recharts:
-1. Biểu đồ tròn (Pie Chart): Hiển thị chi tiết tỷ trọng doanh số đóng góp và mức độ tăng trưởng của từng chi nhánh con trực thuộc. Biểu đồ có phần chú thích (Legends) màu sắc phân cấp rõ ràng theo tên chi nhánh.
-2. Biểu đồ cột/đường (Weekly Bar Chart): Biểu diễn tổng doanh thu gộp toàn chuỗi theo các tuần gần nhất một cách sinh động, sinh lợi nhuận thực tế.
-3. Chỉ số KPI chính: Giúp chủ cửa hàng theo dõi nhanh tổng doanh thu gộp, tổng số lượng hóa đơn, và các cảnh báo hết hàng (sản phẩm có số lượng tồn kho dưới 5).`;
-    }
-
-    if (text.includes('hàng hóa') || text.includes('sản phẩm') || text.includes('chi nhánh') || text.includes('crud')) {
-      return `Phân hệ Hàng hóa Chi nhánh (Tab 2) hỗ trợ quản lý phân cấp nhiều chi nhánh:
-1. Hiển thị Grid danh sách: Ban đầu, chủ shop sẽ thấy tất cả chi nhánh con trực thuộc (gọi API GET /api/branches). Tại mỗi ô chi nhánh có nút "Xem thông tin".
-2. Bảng sản phẩm chi nhánh con: Khi click xem thông tin, hệ thống render bảng chứa danh sách mặt hàng của chi nhánh nhỏ đó (lọc theo đúng user_id / owner_id của chi nhánh nhỏ).
-3. Thao tác CRUD trọn gói: Tích hợp đầy đủ bộ nút bấm Form Modal để thực hiện thêm, sửa, xóa, và bật/tắt trạng thái bán hàng (Available/Hidden/Out of stock).
-4. Đồng bộ MinIO: Hình ảnh sản phẩm tải lên từ Form Modal sẽ được tải lên trực tiếp thông qua SDK MinIO ở phía Backend Java Spring Boot 3.`;
-    }
-
-    if (text.includes('hóa đơn') || text.includes('excel') || text.includes('lịch sử') || text.includes('xuất')) {
-      return `Phân hệ Quản lý hóa đơn & Lịch sử thanh toán (Tab 4) giúp in và quản lý hóa đơn:
-1. Bảng dữ liệu: Hiển thị toàn bộ hóa đơn bán ra được lấy trực tiếp từ cơ sở dữ liệu Backend.
-2. Nhãn màu sắc Badge: Phân loại trạng thái hóa đơn trực quan qua Tailwind CSS gồm PENDING (Màu vàng), PAID (Màu xanh lá), CANCELLED (Màu đỏ).
-3. Xuất hóa đơn Excel: Tích hợp nút "Xuất hóa đơn file Excel". Khi bấm nút, Frontend thực hiện gửi request Axios cài đặt cấu hình responseType: 'blob' để nhận luồng byte stream nhị phân từ thư viện Apache POI phía Backend, sau đó sinh ra một URL ảo (window.URL.createObjectURL) để tải xuống file hoadon.xlsx nguyên bản không bị lỗi định dạng.`;
-    }
-
-    if (text.includes('chào') || text.includes('hello') || text.includes('hi') || text.includes('bắt đầu')) {
-      return `Xin chào! Tôi là Trợ lý kỹ thuật thông minh của hệ thống POS MarketHub.
-Đây là Đồ án tốt nghiệp chuỗi cửa hàng trực tuyến của sinh viên:
-- Nguyễn Vũ Long - Lớp 73DCTT23 - Mã SV: 73DCTT22358.
-
-Tôi có thể hỗ trợ hướng dẫn bạn cách sử dụng các phân hệ của phần mềm. Hãy chọn một trong các câu hỏi gợi ý bên dưới hoặc nhập từ khóa để tôi trả lời nhé!`;
-    }
-
-    return `Cảm ơn bạn đã đặt câu hỏi cho hệ thống! 
-Đây là Đồ án tốt nghiệp của sinh viên Nguyễn Vũ Long (Mã SV: 73DCTT22358 - Lớp 73DCTT23).
-
-Bạn có thể gõ các từ khóa sau để được hướng dẫn chi tiết cách vận hành:
-- Gõ 'POS': Hướng dẫn bán lẻ, CRM giảm giá, thanh toán VietQR và đặt đơn.
-- Gõ 'Dashboard': Hướng dẫn xem các biểu đồ Recharts doanh thu.
-- Gõ 'Hàng hóa': Hướng dẫn quản lý chi nhánh con và CRUD sản phẩm đồng bộ MinIO.
-- Gõ 'Hóa đơn': Hướng dẫn quản lý trạng thái hóa đơn và xuất Excel.`;
-  };
 
   // ── Handle sending message ──────────────────────────────────
   const handleSendMessage = (textToSend: string) => {
@@ -163,7 +138,7 @@ Bạn có thể gõ các từ khóa sau để được hướng dẫn chi tiết
     const userMsg: ChatMessage = {
       id: `local-user-${Date.now()}`,
       senderId: user.id,
-      recipientId: botPartnerId,
+      recipientId: chatMode === 'CHATBOT' ? 'CHATBOT' : 'ADMIN',
       content: userMessageContent,
       message: userMessageContent,
       type: 'CHAT',
@@ -175,29 +150,28 @@ Bạn có thể gõ các từ khóa sau để được hướng dẫn chi tiết
     // 2. Send user message to WebSocket (saves to DB in backend processAndSave)
     sendMessage({
       senderId: user.id,
-      recipientId: botPartnerId,
+      recipientId: chatMode === 'CHATBOT' ? 'CHATBOT' : 'ADMIN',
       content: userMessageContent,
       type: 'CHAT',
+      target: chatMode,
+      message: userMessageContent,
     });
-
-    // 3. Generate bot response and send it through WebSocket after a short delay
-    const botResponseText = getBotResponse(userMessageContent);
-    setTimeout(() => {
-      // Sending bot response as coming from botPartnerId to user.id
-      // The backend WebSocket handler registers botPartnerId session and forwards it back to user.id
-      sendMessage({
-        senderId: botPartnerId,
-        recipientId: user.id,
-        content: botResponseText,
-        type: 'CHAT',
-      });
-    }, 850);
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     handleSendMessage(newMessage);
   };
+
+  // Filter messages based on chatMode
+  const displayedMessages = messages.filter((m) => {
+    const isBot =
+      m.senderId === 'CHATBOT' ||
+      m.recipientId === 'CHATBOT' ||
+      m.senderId.endsWith('shop') ||
+      m.recipientId?.endsWith('shop');
+    return chatMode === 'CHATBOT' ? isBot : !isBot;
+  });
 
   return (
     <div className="flex flex-col md:flex-row rounded-2xl overflow-hidden border border-slate-200 shadow-soft bg-slate-50 h-[calc(100vh-10rem)] min-h-0">
@@ -212,7 +186,7 @@ Bạn có thể gõ các từ khóa sau để được hướng dẫn chi tiết
             <span className="text-sm font-extrabold text-slate-800">Trợ Lý Kỹ Thuật</span>
           </div>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Hệ thống trợ lý Chatbot tự động trả lời hướng dẫn vận hành kỹ thuật phần mềm quản lý POS.
+            Hệ thống hỗ trợ bán hàng thông minh và kết nối trực tuyến với phòng kỹ thuật POS MarketHub.
           </p>
         </div>
 
@@ -234,7 +208,10 @@ Bạn có thể gõ các từ khóa sau để được hướng dẫn chi tiết
             {HELP_QUESTIONS.map((q) => (
               <button
                 key={q.label}
-                onClick={() => handleSendMessage(q.query)}
+                onClick={() => {
+                  setChatMode('CHATBOT');
+                  handleSendMessage(q.query);
+                }}
                 disabled={!isConnected}
                 className="flex items-start gap-2 text-left p-2.5 bg-slate-50 hover:bg-indigo-50 border border-slate-150 hover:border-indigo-200 rounded-xl transition text-xs font-semibold text-slate-700 hover:text-indigo-800 disabled:opacity-40"
               >
@@ -246,12 +223,7 @@ Bạn có thể gõ các từ khóa sau để được hướng dẫn chi tiết
         </div>
 
         {/* Thesis Details */}
-        <div className="mt-auto bg-gradient-to-br from-indigo-50 to-indigo-100/50 border border-indigo-100 p-3 rounded-xl text-[10px] text-slate-500 leading-relaxed">
-          <span className="font-bold text-indigo-800 block mb-1">Đồ Án Tốt Nghiệp</span>
-          <span className="block font-medium">Sinh viên: Nguyễn Vũ Long</span>
-          <span className="block">Lớp: 73DCTT23</span>
-          <span className="block">Mã SV: 73DCTT22358</span>
-        </div>
+       
       </div>
 
       {/* ══ RIGHT: Main Chat Area (70%) ══════════════════════════ */}
@@ -268,11 +240,11 @@ Bạn có thể gõ các từ khóa sau để được hướng dẫn chi tiết
             </div>
             <div>
               <div className="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
-                <span>Bot Trợ Lý Hỗ Trợ Kỹ Thuật</span>
+                <span>{chatMode === 'CHATBOT' ? 'Trợ lý AI Hỗ trợ' : 'Trực quầy Admin'}</span>
                 <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
               </div>
               <div className="text-[10px] text-emerald-500 font-semibold flex items-center gap-1">
-                Active 100% qua WebSocket Raw
+                {chatMode === 'CHATBOT' ? 'Phản hồi thông tin và kho hàng qua AI' : 'Trò chuyện trực tiếp với Admin'}
               </div>
             </div>
           </div>
@@ -287,6 +259,36 @@ Bạn có thể gõ các từ khóa sau để được hướng dẫn chi tiết
           </button>
         </div>
 
+        {/* Navigation Tabs */}
+        <div className="bg-white border-b border-slate-150 px-5 py-2 flex-shrink-0">
+          <div className="flex bg-slate-100 p-1 rounded-xl max-w-md">
+            <button
+              type="button"
+              onClick={() => setChatMode('CHATBOT')}
+              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+                chatMode === 'CHATBOT'
+                  ? 'bg-white text-indigo-700 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Bot className="w-3.5 h-3.5" />
+              TRỢ LÝ AI HỖ TRỢ
+            </button>
+            <button
+              type="button"
+              onClick={() => setChatMode('ADMIN')}
+              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+                chatMode === 'ADMIN'
+                  ? 'bg-white text-indigo-700 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Send className="w-3.5 h-3.5" />
+              TRỰC QUẦY ADMIN
+            </button>
+          </div>
+        </div>
+
         {/* Messages list */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 min-h-0">
           {loading ? (
@@ -294,19 +296,23 @@ Bạn có thể gõ các từ khóa sau để được hướng dẫn chi tiết
               <Loader2 className="w-7 h-7 animate-spin text-indigo-650" />
               <p className="text-xs text-slate-400 font-semibold">Đang nạp lịch sử cuộc trò chuyện...</p>
             </div>
-          ) : messages.length === 0 ? (
+          ) : displayedMessages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center max-w-sm mx-auto space-y-3">
               <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600">
                 <Bot className="w-7 h-7" />
               </div>
-              <h4 className="text-sm font-bold text-slate-700">Trò chuyện với Bot kỹ thuật</h4>
+              <h4 className="text-sm font-bold text-slate-700">
+                {chatMode === 'CHATBOT' ? 'Trò chuyện với Trợ lý AI' : 'Kết nối với Admin'}
+              </h4>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Chưa có lịch sử tin nhắn. Hãy nhập "Chào" hoặc chọn các nút gợi ý bên trái để khám phá cách vận hành phần mềm.
+                {chatMode === 'CHATBOT'
+                  ? 'Nhập câu hỏi hoặc chọn các nút gợi ý bên trái để khám phá cách vận hành phần mềm.'
+                  : 'Gửi tin nhắn trực tiếp để trao đổi kỹ thuật với Admin.'}
               </p>
             </div>
           ) : (
             <div className="space-y-3">
-              {messages.map((message) => {
+              {displayedMessages.map((message) => {
                 const isOwn = message.senderId === user?.id;
                 const content = message.content || message.message || '';
                 
@@ -364,7 +370,13 @@ Bạn có thể gõ các từ khóa sau để được hướng dẫn chi tiết
               type="text"
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
-              placeholder={isConnected ? 'Nhập câu hỏi hỗ trợ kỹ thuật về POS, Excel, Hàng hóa, Thống kê...' : 'WebSocket đang nạp lại...'}
+              placeholder={
+                isConnected
+                  ? chatMode === 'CHATBOT'
+                    ? 'Hỏi trợ lý AI về mặt hàng, giá bán, tồn kho hoặc kỹ thuật...'
+                    : 'Nhập tin nhắn gửi trực tiếp đến Admin trực quầy...'
+                  : 'WebSocket đang nạp lại...'
+              }
               disabled={!isConnected}
               className="flex-1 bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none py-1.5 disabled:text-slate-400"
             />

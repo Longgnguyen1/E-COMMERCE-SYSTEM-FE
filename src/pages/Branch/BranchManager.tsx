@@ -505,7 +505,7 @@ export default function BranchManager() {
                             <td className="px-4 py-3 whitespace-nowrap">
                               <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-655 bg-slate-100 px-2 py-0.5 rounded-md">
                                 <Tag className="w-2.5 h-2.5" />
-                                {p.categoryName || 'Không phân nhóm'}
+                                {p.category?.name || categories.find(c => c.id === p.categoryId)?.label || 'Không phân nhóm'}
                               </span>
                             </td>
 
@@ -572,7 +572,7 @@ export default function BranchManager() {
             {/* Footer Summary */}
             <div className="px-4 py-3 border-t border-slate-100 bg-slate-50 text-xs text-slate-400 flex items-center justify-between">
               <span>Đang thao tác tại shop con</span>
-              <span className="font-semibold text-slate-655">Nguyễn Vũ Long (73DCTT22358)</span>
+            
             </div>
           </div>
         </div>

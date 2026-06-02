@@ -28,6 +28,12 @@ export interface Product {
   categoryId?: string;
   /** Category display name — populated by backend join */
   categoryName?: string;
+  category?: {
+    id: string;
+    name: string;
+    slug?: string;
+    parentId?: string | null;
+  };
   status: 'AVAILABLE' | 'OUT_OF_STOCK' | 'HIDDEN';
   createdAt?: string;
   updatedAt?: string;
@@ -38,12 +44,14 @@ export interface Order {
   id: string;
   buyerId: string;
   sellerId: string;
+  sellerName?: string;     // Tên hiển thị chi nhánh (fullName hoặc username)
+  customerId?: string;     // ID khách hàng CRM
   totalAmount: number;
   status: 'PENDING' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
   shippingAddress: string;
-  paymentMethod: 'MOMO' | 'COD' | 'VIETQR';
+  paymentMethod: string;   // Mở rộng: 'TIỀN MẶT' | 'CHUYỂN KHOẢN' | 'MOMO' | 'COD' | 'VIETQR'
   paymentStatus: 'PENDING' | 'SUCCESS' | 'FAILED';
-  payUrl?: string; // VietQR payment URL from backend
+  payUrl?: string;         // VietQR payment URL from backend
   createdAt?: string;
   updatedAt?: string;
   buyer?: UserProfile;
@@ -69,11 +77,20 @@ export interface ChatMessage {
   receiverId?: string;
   content?: string;
   message?: string;
+  /** ISO datetime string from server */
+  timestamp?: string;
   type: 'CHAT' | 'INIT_CHAT' | 'SYSTEM';
   isRead?: boolean;
   createdAt?: string;
   sender?: UserProfile;
   receiver?: UserProfile;
+  // ── Enriched identity metadata (populated by backend) ─────────
+  /** Tên hiển thị người gửi (fullName / username / "Trợ lý AI") */
+  senderName?: string;
+  /** Role người gửi: ROLE_ADMIN | ROLE_BRANCH | ROLE_STAFF | CHATBOT */
+  senderRole?: string;
+  /** Nhãn chi nhánh: "minh (Chi nhánh chính)" hoặc "minh / long" */
+  branchLabel?: string;
 }
 
 /**
@@ -85,6 +102,8 @@ export interface WsOutgoingMessage {
   recipientId?: string;
   content: string;
   type: 'CHAT' | 'INIT_CHAT';
+  target?: 'ADMIN' | 'CHATBOT';
+  message?: string;
 }
 
 /**
@@ -96,7 +115,14 @@ export interface WsIncomingMessage {
   recipientId?: string;
   content: string;
   type: 'CHAT' | 'INIT_CHAT' | 'SYSTEM';
+  timestamp?: string;
   createdAt?: string;
+  target?: 'ADMIN' | 'CHATBOT';
+  message?: string;
+  // Enriched metadata
+  senderName?: string;
+  senderRole?: string;
+  branchLabel?: string;
 }
 
 export interface CartItem {
@@ -163,6 +189,7 @@ export interface Customer {
   totalSpent: number;
   discountPercentage: number;
   notes?: string;
+  branchId?: string;
   createdAt?: string;
   updatedAt?: string;
 }

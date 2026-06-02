@@ -307,6 +307,7 @@ export default function OrderInvoiceList() {
                 {[
                   'Mã hóa đơn',
                   viewType === 'sales' ? 'Khách hàng / Người mua' : 'Chi nhánh bán',
+                  ...(viewType === 'sales' ? ['Chi nhánh bán'] : []),
                   'Phương thức',
                   'Tổng tiền (VND)',
                   'Trạng thái HĐ',
@@ -327,14 +328,14 @@ export default function OrderInvoiceList() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="py-16 text-center">
+                  <td colSpan={viewType === 'sales' ? 10 : 9} className="py-16 text-center">
                     <Loader2 className="w-8 h-8 animate-spin mx-auto text-indigo-500" />
                     <p className="text-xs text-slate-400 mt-2">Đang tải danh sách hóa đơn từ hệ thống...</p>
                   </td>
                 </tr>
               ) : displayed.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-16 text-center">
+                  <td colSpan={viewType === 'sales' ? 10 : 9} className="py-16 text-center">
                     <div className="flex flex-col items-center gap-2">
                       <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center">
                         <Receipt className="w-6 h-6 text-slate-300" />
@@ -390,14 +391,26 @@ export default function OrderInvoiceList() {
                         </p>
                       </td>
 
-                      {/* Buyer / Seller */}
+                      {/* Buyer / Seller — Column 1 */}
                       <td className="px-4 py-3">
                         <p className="text-xs font-bold text-slate-800 truncate max-w-[150px]">
                           {viewType === 'sales'
-                            ? (order.buyer?.fullName || order.buyerId || 'Khách vãng lai')
-                            : (order.seller?.fullName || order.sellerId || 'Chi nhánh')}
+                            ? (order.buyerId || 'Khách vãng lai')
+                            : (order.sellerName || order.seller?.fullName || order.sellerId || 'Chi nhánh')}
                         </p>
                       </td>
+
+                      {/* Chi nhánh bán — Column 2 (chỉ hiện cho view sales) */}
+                      {viewType === 'sales' && (
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1.5">
+                            <Store className="w-3 h-3 text-indigo-400 flex-shrink-0" />
+                            <p className="text-xs font-semibold text-indigo-700 truncate max-w-[130px]">
+                              {(order as any).sellerName || order.sellerId || '—'}
+                            </p>
+                          </div>
+                        </td>
+                      )}
 
                       {/* Payment method */}
                       <td className="px-4 py-3">

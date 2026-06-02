@@ -65,7 +65,7 @@ export default function POSOverview({ onCheckoutSuccess }: POSOverviewProps) {
   const [qrUrl, setQrUrl]               = useState<string>('');
   const [orderUuid, setOrderUuid]       = useState<string>('');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [selectedMethod, setSelectedMethod] = useState<'TIỀN MẶT' | 'CHUYỂN KHOẢN'>('CHUYỂN KHOẢN');
+  const [selectedMethod, setSelectedMethod] = useState<'TIỀN MẶT' | 'CHUYỂN KHOẢN'>('TIỀN MẶT');
 
   // ── Load branches ─────────────────────────────────────────
   useEffect(() => {
@@ -253,7 +253,8 @@ export default function POSOverview({ onCheckoutSuccess }: POSOverviewProps) {
       await api.post('/orders', {
         id: targetUuid,
         customerPhone: customer?.phone || '',
-        paymentMethod: method
+        paymentMethod: method,
+        sellerId: selectedBranchId || undefined
       });
 
       toast.success('Xuất hóa đơn & thanh toán thành công!');
@@ -588,9 +589,7 @@ export default function POSOverview({ onCheckoutSuccess }: POSOverviewProps) {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <QrCode className="w-5 h-5 text-indigo-600" />
             <h3 className="text-sm font-bold text-slate-800">Cổng thanh toán điện tử VietQR</h3>
-            <span className="ml-auto text-[10px] text-indigo-650 font-bold bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-100">
-              Nguyễn Vũ Long | 73DCTT23 - 73DCTT22358
-            </span>
+           
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
@@ -618,6 +617,16 @@ export default function POSOverview({ onCheckoutSuccess }: POSOverviewProps) {
                   <span className="text-slate-400">Chi nhánh xuất bán:</span>
                   <span className="font-bold text-slate-800">
                     {branches.find(b => b.id === selectedBranchId)?.username || 'Shop chính'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Phương thức TT:</span>
+                  <span className={`font-bold text-[11px] px-2 py-0.5 rounded-full ${
+                    selectedMethod === 'TIỀN MẶT'
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-blue-100 text-blue-700'
+                  }`}>
+                    {selectedMethod === 'TIỀN MẶT' ? '💵 Tiền mặt' : '📱 Chuyển khoản / QR'}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -658,7 +667,7 @@ export default function POSOverview({ onCheckoutSuccess }: POSOverviewProps) {
             </button>
             <button
               type="button"
-              onClick={() => handleConfirmOrder('CHUYỂN KHOẢN')}
+              onClick={() => handleConfirmOrder(selectedMethod)}
               disabled={checkingOut}
               className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition shadow-sm"
             >
@@ -733,7 +742,7 @@ export default function POSOverview({ onCheckoutSuccess }: POSOverviewProps) {
                     }`}
                   >
                     <span className="text-2xl">📱</span>
-                    <span className="text-xs font-bold">QR CODE/CHUYỂN KHOẢN</span>
+                    <span className="text-xs font-bold">CHUYỂN KHOẢN / QR CODE</span>
                   </button>
                 </div>
               </div>

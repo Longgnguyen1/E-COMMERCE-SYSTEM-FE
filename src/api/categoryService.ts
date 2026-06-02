@@ -12,21 +12,36 @@ import type { Category } from '../types';
  * recursive tree structure. Root nodes have no parentId.
  */
 export function buildCategoryTree(flat: Category[]): Category[] {
+  if (!Array.isArray(flat)) return [];
+  // If the input array elements already have children, flatten them first
+  const allNodes: Category[] = [];
+  const collect = (nodes: Category[]) => {
+    nodes.forEach(node => {
+      allNodes.push(node);
+      if (node.children && node.children.length > 0) {
+        collect(node.children);
+      }
+    });
+  };
+  collect(flat);
+
   const map = new Map<string, Category>();
   const roots: Category[] = [];
 
   // First pass: index all nodes
-  flat.forEach((cat) => {
+  allNodes.forEach((cat) => {
     map.set(cat.id, { ...cat, children: [] });
   });
 
   // Second pass: attach children to parents
-  flat.forEach((cat) => {
-    const node = map.get(cat.id)!;
-    if (cat.parentId && map.has(cat.parentId)) {
-      map.get(cat.parentId)!.children!.push(node);
-    } else {
-      roots.push(node);
+  allNodes.forEach((cat) => {
+    const node = map.get(cat.id);
+    if (node) {
+      if (cat.parentId && map.has(cat.parentId)) {
+        map.get(cat.parentId)!.children!.push(node);
+      } else {
+        roots.push(node);
+      }
     }
   });
 

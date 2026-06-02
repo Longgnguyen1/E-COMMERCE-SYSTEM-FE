@@ -15,6 +15,10 @@ const chatService = {
     return api.get<ChatMessage[]>(`/chat/history/${partnerId}`);
   },
 
+  getHistoryQuery: (user1: string, user2: string) => {
+    return api.get<any[]>(`/chat/history?user1=${encodeURIComponent(user1)}&user2=${encodeURIComponent(user2)}`);
+  },
+
   /**
    * Get list of conversations (users the current user has chatted with).
    */

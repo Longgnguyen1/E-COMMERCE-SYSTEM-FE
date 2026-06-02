@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { key: 'categories', label: 'Cấu hình Nhóm Sản phẩm',       icon: Tag },
   { key: 'reviews',    label: 'Trung tâm Phản hồi CRM',        icon: MessageSquare },
   { key: 'customers',  label: 'Quản lý Khách hàng CRM',        icon: Users2 },
+  { key: 'chat',       label: 'Trực quầy Hỗ trợ Chat',        icon: MessageSquare },
 ] as const;
 
 export type AdminSection = typeof NAV_ITEMS[number]['key'];

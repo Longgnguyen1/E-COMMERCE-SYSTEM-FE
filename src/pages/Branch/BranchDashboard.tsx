@@ -22,9 +22,9 @@ import ChatInterface from '../Chat/ChatInterface';
 //
 // Tabs:
 //   dashboard  → DashboardOverview (rich charts & analytics)
-//   inventory  → BranchProductManager (hierarchical branch stock CRUD)
+//   inventory  → BranchManager (hierarchical branch stock CRUD)
 //   pos        → POSOverview (sell products + VietQR payment)
-//   orders     → OrderManagement (invoice list & Apache POI excel export)
+//   orders     → OrderInvoiceList (invoice list & Apache POI excel export)
 //   chatbot    → ChatInterface (WebSocket-connected smart bot)
 // ============================================================
 
@@ -149,11 +149,7 @@ export default function BranchDashboard() {
               <p className="text-xs text-slate-400 mt-0.5">{currentTab.sublabel}</p>
             </div>
           </div>
-          <div className="hidden md:flex items-center gap-2 text-right">
-            <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full border border-indigo-100">
-              Nguyễn Vũ Long | Lớp 73DCTT23 - MSV 73DCTT22358
-            </span>
-          </div>
+         
         </div>
 
         {/* Scrollable content */}

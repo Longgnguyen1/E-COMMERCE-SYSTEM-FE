@@ -4,7 +4,7 @@ import type { WsOutgoingMessage, WsIncomingMessage } from '../types';
 // ============================================================
 // useWebSocket — Custom hook for Raw WebSocket connection
 //
-// Connection target: ws://localhost:8080/chat?token=<JWT>
+// Connection target: ws://localhost:8081/chat?token=<JWT>
 //   ↳ Token passed as query param for WebSocket handshake auth
 //     (WebSocket API does not support custom headers in browsers)
 //
@@ -13,13 +13,60 @@ import type { WsOutgoingMessage, WsIncomingMessage } from '../types';
 //   2. Backend auto-greeting arrives via WS
 //   3. Regular CHAT messages: { senderId, recipientId, content, type }
 //
-// Reconnect strategy: Exponential Backoff
+// Reconnect strategy: Exponential Backoff + JWT Auto-Refresh
 //   Delay = min(1000 × 2^attempt, 30_000ms)
-//   Max attempts: 6  (last delay ≈ 32s, capped at 30s)
+//   Max attempts: 8  (last delay ≈ 128s, capped at 30s)
+//   On each reconnect: checks JWT expiry, refreshes if needed
 // ============================================================
 
-const WS_BASE_URL = 'ws://localhost:8080/chat';
-const MAX_RECONNECT_ATTEMPTS = 6;
+const WS_BASE_URL = 'ws://localhost:8081/chat';
+const API_BASE_URL = 'http://localhost:8081/api';
+const MAX_RECONNECT_ATTEMPTS = 8;
+
+// ── JWT helpers ──────────────────────────────────────────────
+function isJwtExpired(token: string): boolean {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    // exp is in seconds; add 30s buffer
+    return payload.exp * 1000 < Date.now() + 30_000;
+  } catch {
+    return true; // treat unparsable token as expired
+  }
+}
+
+async function refreshToken(): Promise<string | null> {
+  const refreshTk = localStorage.getItem('refreshToken');
+  if (!refreshTk) return null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: refreshTk }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json() as { token?: string; accessToken?: string };
+    const newToken = data.token || data.accessToken || null;
+    if (newToken) {
+      localStorage.setItem('token', newToken);
+      console.log('[WS] JWT refreshed successfully');
+    }
+    return newToken;
+  } catch (err) {
+    console.error('[WS] JWT refresh failed:', err);
+    return null;
+  }
+}
+
+async function getValidToken(): Promise<string | null> {
+  let token = localStorage.getItem('token');
+  if (!token) return null;
+  if (isJwtExpired(token)) {
+    console.log('[WS] Token expired — attempting refresh...');
+    token = await refreshToken();
+  }
+  return token;
+}
+// ─────────────────────────────────────────────────────────────
 
 interface UseWebSocketOptions {
   /** Auto-connect on mount */
@@ -59,18 +106,23 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
   useEffect(() => { onErrorRef.current = onError; }, [onError]);
 
-  const connect = useCallback(() => {
+  const connect = useCallback(async () => {
     // Guard: already open or component unmounted
     if (wsRef.current?.readyState === WebSocket.OPEN) return;
     if (!isMountedRef.current) return;
 
     setWsStatus(reconnectAttemptsRef.current > 0 ? 'reconnecting' : 'connecting');
 
-    // Always read a fresh token at connection time (handles token refresh)
-    const token = localStorage.getItem('token');
-    // Pass JWT as query param — only option for browser WebSocket handshakes
-    const url = token ? `${WS_BASE_URL}?token=${encodeURIComponent(token)}` : WS_BASE_URL;
+    // ── Get a valid (possibly refreshed) token ───────────────
+    const token = await getValidToken();
+    if (!token) {
+      console.warn('[WS] No valid token available — aborting connection');
+      setWsStatus('disconnected');
+      return;
+    }
 
+    // Pass JWT as query param — only option for browser WebSocket handshakes
+    const url = `${WS_BASE_URL}?token=${encodeURIComponent(token)}`;
     const ws = new WebSocket(url);
 
     ws.onopen = () => {
@@ -92,7 +144,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
     };
 
     ws.onclose = (event) => {
-      console.log('[WS] Disconnected. Code:', event.code, '| Clean:', event.wasClean);
+      console.log('[WS] Disconnected. Code:', event.code, '| Reason:', event.reason || 'none', '| Clean:', event.wasClean);
       setIsConnected(false);
       wsRef.current = null;
       onCloseRef.current?.();
